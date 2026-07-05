@@ -1,0 +1,333 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <iomanip>
+using namespace std;
+
+struct Room
+{
+    int roomNo;
+    string type;
+    int price;
+    bool available;
+};
+
+struct Customer
+{
+    string name;
+    int age;
+    string phone;
+    int roomNo;
+    int days;
+};
+
+class HotelManagement
+{
+private:
+    vector<Room> rooms;
+    vector<Customer> customers;
+
+public:
+    HotelManagement()
+    {
+        initializeRooms();
+        loadCustomers();
+    }
+
+    void initializeRooms()
+    {
+        rooms.push_back({101, "Single", 1000, true});
+        rooms.push_back({102, "Double", 1800, true});
+        rooms.push_back({103, "Deluxe", 2500, true});
+        rooms.push_back({104, "Suite", 4000, true});
+        rooms.push_back({105, "Single", 1000, true});
+    }
+
+    void saveCustomers()
+    {
+        ofstream file("customers.txt");
+
+        for (auto c : customers)
+        {
+            file << c.name << endl;
+            file << c.age << endl;
+            file << c.phone << endl;
+            file << c.roomNo << endl;
+            file << c.days << endl;
+        }
+
+        file.close();
+    }
+
+    void loadCustomers()
+    {
+        ifstream file("customers.txt");
+
+        if (!file)
+            return;
+
+        Customer c;
+
+        while (getline(file, c.name))
+        {
+            file >> c.age;
+            file.ignore();
+
+            getline(file, c.phone);
+
+            file >> c.roomNo;
+            file >> c.days;
+            file.ignore();
+
+            customers.push_back(c);
+
+            for (auto &room : rooms)
+            {
+                if (room.roomNo == c.roomNo)
+                {
+                    room.available = false;
+                }
+            }
+        }
+
+        file.close();
+    }
+
+    void viewRooms()
+    {
+        cout << "\n-----------------------------------------\n";
+        cout << left << setw(10) << "Room No"
+             << setw(15) << "Type"
+             << setw(10) << "Price"
+             << "Status\n";
+
+        cout << "-----------------------------------------\n";
+
+        for (auto room : rooms)
+        {
+            cout << left << setw(10) << room.roomNo
+                 << setw(15) << room.type
+                 << setw(10) << room.price
+                 << (room.available ? "Available" : "Booked")
+                 << endl;
+        }
+    }
+
+    void bookRoom()
+    {
+        int roomNo;
+
+        viewRooms();
+
+        cout << "\nEnter Room Number: ";
+        cin >> roomNo;
+
+        for (auto &room : rooms)
+        {
+            if (room.roomNo == roomNo)
+            {
+                if (!room.available)
+                {
+                    cout << "Room already booked!\n";
+                    return;
+                }
+
+                Customer c;
+
+                cin.ignore();
+
+                cout << "Enter Name: ";
+                getline(cin, c.name);
+
+                cout << "Enter Age: ";
+                cin >> c.age;
+
+                cin.ignore();
+
+                cout << "Enter Phone: ";
+                getline(cin, c.phone);
+
+                cout << "Enter Number of Days: ";
+                cin >> c.days;
+
+                c.roomNo = roomNo;
+
+                customers.push_back(c);
+
+                room.available = false;
+
+                saveCustomers();
+
+                cout << "\nRoom Booked Successfully!\n";
+                return;
+            }
+        }
+
+        cout << "Invalid Room Number!\n";
+    }
+
+    void customerDetails()
+    {
+        int roomNo;
+
+        cout << "\nEnter Room Number: ";
+        cin >> roomNo;
+
+        for (auto c : customers)
+        {
+            if (c.roomNo == roomNo)
+            {
+                cout << "\nCustomer Details\n";
+                cout << "------------------------\n";
+                cout << "Name      : " << c.name << endl;
+                cout << "Age       : " << c.age << endl;
+                cout << "Phone     : " << c.phone << endl;
+                cout << "Room No   : " << c.roomNo << endl;
+                cout << "Days Stay : " << c.days << endl;
+                return;
+            }
+        }
+
+        cout << "No customer found!\n";
+    }
+
+    void generateBill()
+    {
+        int roomNo;
+
+        cout << "\nEnter Room Number: ";
+        cin >> roomNo;
+
+        Customer customer;
+        Room roomData;
+        bool found = false;
+
+        for (auto c : customers)
+        {
+            if (c.roomNo == roomNo)
+            {
+                customer = c;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found)
+        {
+            cout << "Customer not found!\n";
+            return;
+        }
+
+        for (auto room : rooms)
+        {
+            if (room.roomNo == roomNo)
+            {
+                roomData = room;
+                break;
+            }
+        }
+
+        int total = roomData.price * customer.days;
+
+        cout << "\n=========================\n";
+        cout << "       HOTEL BILL\n";
+        cout << "=========================\n";
+        cout << "Customer : " << customer.name << endl;
+        cout << "Room No  : " << customer.roomNo << endl;
+        cout << "Room Type: " << roomData.type << endl;
+        cout << "Price    : Rs. " << roomData.price << endl;
+        cout << "Days     : " << customer.days << endl;
+        cout << "-------------------------\n";
+        cout << "Total    : Rs. " << total << endl;
+        cout << "=========================\n";
+    }
+
+    void checkout()
+    {
+        int roomNo;
+
+        cout << "\nEnter Room Number: ";
+        cin >> roomNo;
+
+        generateBill();
+
+        for (auto &room : rooms)
+        {
+            if (room.roomNo == roomNo)
+            {
+                room.available = true;
+            }
+        }
+
+        for (int i = 0; i < customers.size(); i++)
+        {
+            if (customers[i].roomNo == roomNo)
+            {
+                customers.erase(customers.begin() + i);
+                break;
+            }
+        }
+
+        saveCustomers();
+
+        cout << "\nCheckout Successful!\n";
+    }
+
+    void menu()
+    {
+        int choice;
+
+        do
+        {
+            cout << "\n================================\n";
+            cout << "   HOTEL MANAGEMENT SYSTEM\n";
+            cout << "================================\n";
+            cout << "1. Book Room\n";
+            cout << "2. View Available Rooms\n";
+            cout << "3. Customer Details\n";
+            cout << "4. Generate Bill\n";
+            cout << "5. Checkout Customer\n";
+            cout << "6. Exit\n";
+            cout << "\nEnter Choice: ";
+            cin >> choice;
+
+            switch (choice)
+            {
+            case 1:
+                bookRoom();
+                break;
+
+            case 2:
+                viewRooms();
+                break;
+
+            case 3:
+                customerDetails();
+                break;
+
+            case 4:
+                generateBill();
+                break;
+
+            case 5:
+                checkout();
+                break;
+
+            case 6:
+                cout << "\nThank You!\n";
+                break;
+
+            default:
+                cout << "Invalid Choice!\n";
+            }
+
+        } while (choice != 6);
+    }
+};
+
+int main()
+{
+    HotelManagement hotel;
+    hotel.menu();
+    return 0;
+}
